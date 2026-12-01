@@ -86,6 +86,11 @@ import CryptoKit
         precondition(ToolStudioCatalog.matches("Bật/tắt Couple",query:"couple lanh"))
         precondition(ToolStudioCatalog.matches("Dịch",query:"dich"))
         precondition(Set(ToolStudioCatalog.names).count==ToolStudioCatalog.names.count)
+        let core = ToolStudioCatalog.coreGroups.flatMap { $0.2 }
+        precondition(ToolStudioCatalog.coreGroups.count == 8)
+        precondition(Set(core).count == core.count)
+        precondition(Set(core + ToolStudioCatalog.advancedNames) == Set(ToolStudioCatalog.names))
+        precondition(Set(core).isDisjoint(with:ToolStudioCatalog.advancedNames))
         var tools=ToolStudioPreferences();tools.workspace="work";tools.pins["work"]=["Máy tính","Máy tính","unknown"]
         precondition(tools.normalized.favorites==["Máy tính"])
         precondition(tools.normalized.quick(hasSelection:true,hasDraft:true).first=="Smart Text Editor")

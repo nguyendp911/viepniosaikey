@@ -2,6 +2,8 @@ import SwiftUI
 
 struct IntelligenceHubView: View {
     @State private var route: String? = nil
+    @State private var showAdvanced = false
+    private let coreTitles = ["Hội thoại","Tình cảm","Dịch","Kho cá nhân","Ảnh hội thoại","Giao diện","Từ điển","Thanh công cụ","Emoji","Riêng tư"]
     private let tiles: [(String, String, String)] = [
         ("Offline Edition 4.0", "keyboard", "Layout · Visual · Productivity"),
         ("Personal Intelligence 3.0", "brain.head.profile", "Second Brain · Tone · Arena"),
@@ -24,18 +26,9 @@ struct IntelligenceHubView: View {
         ("Thanh công cụ", "slider.horizontal.3", "Toolbar Studio"),
         ("Riêng tư", "hand.raised", "Privacy Studio")
     ]
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "sparkles").font(.title2).foregroundStyle(.cyan)
-                VStack(alignment: .leading) {
-                    Text("ViePN Intelligence").font(.title2.bold())
-                    Text("Trung tâm công cụ · AI & Offline").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
+    private func toolGrid(_ items:[(String,String,String)]) -> some View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
-                ForEach(tiles, id: \.0) { tile in
+                ForEach(items, id: \.0) { tile in
                     Button { route = tile.0 } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             Image(systemName: tile.1).font(.title2).foregroundStyle(.cyan)
@@ -46,6 +39,24 @@ struct IntelligenceHubView: View {
                     }.buttonStyle(.plain)
                 }
             }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "sparkles").font(.title2).foregroundStyle(.cyan)
+                VStack(alignment: .leading) {
+                    Text("ViePN Core").font(.title2.bold())
+                    Text("Công cụ hằng ngày · AI & Offline").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            toolGrid(tiles.filter { coreTitles.contains($0.0) })
+            DisclosureGroup("Công cụ nâng cao",isExpanded:$showAdvanced) {
+                if showAdvanced {
+                    toolGrid(tiles.filter { !coreTitles.contains($0.0) })
+                }
+            }.tint(.cyan)
+
         }
         .padding(14)
         .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18))

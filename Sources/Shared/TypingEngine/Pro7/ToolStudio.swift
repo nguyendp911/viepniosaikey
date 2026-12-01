@@ -9,7 +9,22 @@ enum ToolStudioCatalog {
         ("TỰ ĐỘNG HÓA & AI",["Command","Macro","Workflow","AI Premium","Personal AI","Arena","Second Brain","Prompt","Nhà cung cấp","Văn phong"]),
         ("TIỆN ÍCH",["Máy tính","Đọc ảnh","Emoji","Ký tự Pro","Mini Apps","Offline","Profiles","Riêng tư"])
     ]
+    // Stable legacy names remain searchable and valid for existing saved pins.
     static var names:[String]{sections.flatMap{$0.1}}
+    static let coreGroups:[(String,String,[String])]=[
+        ("Gõ thông minh","keyboard",["Typing Premium","Keyboard Pro","Con trỏ","Hoàn tác","Làm lại","Time Machine"]),
+        ("Chỉnh sửa văn bản","square.and.pencil",["Smart Text Editor","Text Studio","Định dạng","Văn bản","Viết lại"]),
+        ("ViePN AI","sparkles",["Hội thoại","Công việc","AI Premium","Personal AI","Tone Mixer","Offline"]),
+        ("Couple","heart",["Bật/tắt Couple","Tình cảm"]),
+        ("Dịch","globe",["Dịch"]),
+        ("Clipboard & nháp","doc.on.clipboard",["Clipboard Studio","Clipboard","Bộ sưu tập","Kho nháp","Bản nháp"]),
+        ("Nhập nhanh","bolt",["Mẫu câu","Biến mẫu","Macro"]),
+        ("Tiện ích","square.grid.2x2",["Máy tính","Đọc ảnh","Emoji","Ký tự Pro","Riêng tư"])
+    ]
+    static var advancedNames:[String]{
+        let core=Set(coreGroups.flatMap{$0.2})
+        return names.filter{!core.contains($0)}
+    }
     static let aliases:[String:String]=[
         "Smart Text Editor":"van ban text editor chinh sua bo dau chu hoa thuong",
         "Clipboard Studio":"clipboard tim kiem ghim lich su sao chep paste",

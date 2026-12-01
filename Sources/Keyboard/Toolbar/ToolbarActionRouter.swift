@@ -8,7 +8,7 @@ enum ToolbarActionRouter {
         case .ai: return #selector(KeyboardViewController.cloudTapped)
         case .offline: return #selector(KeyboardViewController.offlineTapped)
         case .phrases: return #selector(KeyboardViewController.phrasesTapped)
-        case .tools: return #selector(KeyboardViewController.openIntelligenceHub)
+        case .tools, .translate: return #selector(KeyboardViewController.openIntelligenceHub)
         }
     }
 }

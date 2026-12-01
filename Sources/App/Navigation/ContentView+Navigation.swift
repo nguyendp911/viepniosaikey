@@ -36,11 +36,11 @@ extension ContentView {
 
     var bottomNavigation: some View {
         HStack(spacing: 2) {
-            tabItem("Couple", symbol: "heart.fill", page: "couple")
-            tabItem("AI & API", symbol: "sparkles", page: "ai")
             tabItem("Bàn phím", symbol: "keyboard", page: "keyboard")
+            tabItem("Couple", symbol: "heart.fill", page: "couple")
             tabItem("Trợ lý", symbol: "wand.and.stars", page: "assistant")
             tabItem("Công cụ", symbol: "square.grid.2x2", page: "tools")
+            tabItem("AI & API", symbol: "sparkles", page: "ai")
             tabItem("Sở hữu", symbol: "person.crop.circle.badge.checkmark", page: "owner")
         }
         .padding(.horizontal, 7)

@@ -1,7 +1,7 @@
 import Foundation
 
 enum ToolbarAction: String, CaseIterable, Codable {
-    case paste, couple, ai, offline, phrases, tools
+    case paste, couple, ai, translate, tools, offline, phrases
     var title: String {
         switch self {
         case .paste: return "Dán"
@@ -10,6 +10,7 @@ enum ToolbarAction: String, CaseIterable, Codable {
         case .offline: return "Offline"
         case .phrases: return "Mẫu"
         case .tools: return "Công cụ"
+        case .translate: return "Dịch"
         }
     }
     var symbol: String {
@@ -20,6 +21,7 @@ enum ToolbarAction: String, CaseIterable, Codable {
         case .offline: return "wifi.slash"
         case .phrases: return "text.quote"
         case .tools: return "square.grid.2x2"
+        case .translate: return "globe"
         }
     }
     // Keep primary access and long-press menus reachable.
@@ -54,7 +56,7 @@ struct ToolbarConfiguration: Codable, Equatable {
     }
     var visible: [ToolbarAction] {
         let config = normalized
-        let set = Set(config.pins ?? (mode == .premium ? [.paste, .couple, .ai, .phrases, .tools] : ToolbarAction.allCases))
+        let set = Set(config.pins ?? [.paste, .couple, .ai, .translate, .tools])
         return config.order.filter { set.contains($0) }
     }
 }

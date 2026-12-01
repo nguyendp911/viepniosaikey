@@ -10,7 +10,7 @@ struct ToolStudioSettingsView:View{
                     Text("Cá nhân").tag("personal");Text("Công việc").tag("work");Text("Tình cảm").tag("couple")
                 }
                 Toggle("Gợi ý công cụ theo văn bản đang chọn",isOn:$prefs.contextual)
-                Text("Ghim tối đa 6 công cụ cho mỗi workspace. Không thêm nút toolbar; chỉ thay hàng truy cập nhanh trong Tool Studio.").font(.caption)
+                Text("Ghim tối đa 6 công cụ cho mỗi workspace. Mọi công cụ cũ vẫn có thể tìm kiếm hoặc ghim; trang chính chỉ hiện các nhóm cốt lõi.").font(.caption)
                 Button("Khôi phục ghim mặc định"){prefs.pins.removeValue(forKey:prefs.workspace)}
             }
             ForEach(ToolStudioCatalog.sections.indices,id:\.self){index in

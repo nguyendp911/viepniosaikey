@@ -34,7 +34,7 @@ enum ToolbarLayoutEngine {
         func total() -> Int { zip(actions, presentations).reduce(0) { $0 + minimum($1.0, $1.1) } }
         // Drop labels before ever reducing touch targets. Scroll at extreme widths.
         if total() > available {
-            for action in [.phrases, .paste, .offline, .couple, .tools, .ai] as [ToolbarAction] {
+            for action in [.phrases, .translate, .paste, .offline, .couple, .tools, .ai] as [ToolbarAction] {
                 if total() <= available { break }
                 if let index = actions.firstIndex(of: action) { presentations[index] = .icon }
             }

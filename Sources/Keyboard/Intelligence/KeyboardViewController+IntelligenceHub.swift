@@ -2,6 +2,9 @@ import UIKit
 
 extension KeyboardViewController {
     @objc func openIntelligenceHub() {
+        renderIntelligenceHub(showAll:false)
+    }
+    private func renderIntelligenceHub(showAll:Bool) {
         closeIntelligenceHub()
         let palette = KeyboardThemePalette.resolve(currentTheme)
         let panel = UIView()
@@ -32,7 +35,7 @@ extension KeyboardViewController {
         let header = UIStackView()
         header.alignment = .center
         let label = UILabel()
-        label.text = "ViePN Tool Studio"
+        label.text = showAll ? "Tất cả công cụ" : "ViePN Core"
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7
         label.font = .systemFont(ofSize: 17, weight: .bold)
@@ -57,7 +60,7 @@ extension KeyboardViewController {
         workspace.widthAnchor.constraint(equalToConstant:40).isActive=true
         workspace.menu=UIMenu(title:"Workspace",children:[("personal","Cá nhân"),("work","Công việc"),("couple","Tình cảm")].map{key,title in
             UIAction(title:title,state:ToolStudioPreferences.current.workspace==key ? .on:.off){[weak self] _ in
-                var value=ToolStudioPreferences.current;value.workspace=key;ToolStudioPreferences.current=value;self?.openIntelligenceHub()
+                var value=ToolStudioPreferences.current;value.workspace=key;ToolStudioPreferences.current=value;self?.renderIntelligenceHub(showAll:showAll)
             }
         })
         workspace.showsMenuAsPrimaryAction=true
@@ -81,7 +84,10 @@ extension KeyboardViewController {
         let groups=toolStudioGroups()
         let prefs=ToolStudioPreferences.current
         let quick=prefs.quick(hasSelection:!(textDocumentProxy.selectedText ?? "").isEmpty,hasDraft:!(textDocumentProxy.documentContextBeforeInput ?? "").isEmpty)
-        let sections=[("TRUY CẬP NHANH",quick)]+ToolStudioCatalog.sections
+        let sections:[(String,[String])] = showAll
+            ? ToolStudioCatalog.sections
+            : [("TRUY CẬP NHANH",quick),("CÔNG CỤ CỐT LÕI",ToolStudioCatalog.coreGroups.map{$0.0})]
+        let displayGroups = showAll ? groups : groups + coreToolGroups(from:groups)
         let columns = view.bounds.width >= 420 ? 4 : (view.bounds.width < 300 ? 2 : 3)
         for (title, names) in sections {
             let section = UILabel()
@@ -90,7 +96,11 @@ extension KeyboardViewController {
             section.textColor = palette.text.withAlphaComponent(0.75)
             section.accessibilityTraits = .header
             rows.addArrangedSubview(section)
-            let items = names.compactMap { name in groups.first { $0.0 == name } }
+            let items = names.compactMap { name in
+                // Direct quick pins use the original actions; categories use grouped menus.
+                (title == "CÔNG CỤ CỐT LÕI" ? Array(displayGroups.suffix(ToolStudioCatalog.coreGroups.count)) : groups)
+                    .first { $0.0 == name }
+            }
             for start in stride(from: 0, to: items.count, by: columns) {
                 let row = UIStackView()
                 row.distribution = .fillEqually
@@ -108,7 +118,29 @@ extension KeyboardViewController {
                 rows.addArrangedSubview(row)
             }
         }
+        let more = UIButton(type:.system)
+        more.setTitle(showAll ? "← Công cụ cốt lõi" : "Tất cả công cụ & nâng cao →",for:.normal)
+        more.tintColor=palette.text
+        more.heightAnchor.constraint(greaterThanOrEqualToConstant:44).isActive=true
+        more.addAction(UIAction{[weak self] _ in self?.renderIntelligenceHub(showAll:!showAll)},for:.touchUpInside)
+        rows.addArrangedSubview(more)
         UIAccessibility.post(notification: .screenChanged, argument: label)
+    }
+
+    // One menu per core task; retain the existing action implementations and permission checks.
+    func coreToolGroups(from groups:[(String,String,UIMenu?,(() -> Void)?)])->[(String,String,UIMenu?,(() -> Void)?)] {
+        ToolStudioCatalog.coreGroups.map { category in
+            let children:[UIMenuElement]=category.2.compactMap { name -> UIMenuElement? in
+                guard let spec=groups.first(where:{$0.0==name}) else{return nil}
+                if let menu=spec.2{return menu}
+                guard let action=spec.3 else{return nil}
+                return UIAction(title:spec.0,image:UIImage(systemName:spec.1)){[weak self] _ in
+                    self?.closeIntelligenceHub()
+                    action()
+                }
+            }
+            return (category.0,category.1,UIMenu(title:category.0,image:UIImage(systemName:category.1),children:children),nil)
+        }
     }
     func toolStudioGroups()->[(String,String,UIMenu?,(() -> Void)?)] {
         return [

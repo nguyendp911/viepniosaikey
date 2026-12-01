@@ -313,3 +313,12 @@ Integrated under existing Couple Studio: conversation Signature lab (spectrum, l
 
 ### ViePN Tool Studio
 The existing keyboard Tools button opens a functional catalog grouped by use instead of version. All 40 existing tools remain; Smart Text Editor and Clipboard Studio add guarded previews, explicit copy/replace/insert and local saved clipboard access. Search matches accent-insensitive titles and aliases; workspace pins are configured under Bàn phím → Typing Premium → Workspace & ghim công cụ. Contextual recommendations stay inside the hub, not on the toolbar. Learned phrase suggestions optionally match unaccented partial words in exact learned context; acceptance is explicit and revision-guarded. Clipboard access is explicit and requires Full Access where applicable. iOS may expose only a limited host text context; no whole-document claims.
+
+
+## ViePN Core Edition
+
+- 8 nhóm công cụ chính trên bàn phím; giữ toàn bộ 42 tên công cụ cũ trong Tất cả công cụ, tìm kiếm và ghim theo workspace.
+- Toolbar mặc định Dán · Couple · ViePN AI · Dịch · Công cụ; nút Offline và Mẫu vẫn có thể ghim. Ghim tùy chỉnh cũ không bị ghi đè.
+- Dịch mở trực tiếp menu ngôn ngữ với các tùy chọn tự nhiên, song ngữ và trang trọng; dùng luồng xử lý hiện có.
+- Ứng dụng mở vào tab Bàn phím; Công cụ nâng cao thu gọn mặc định. Tab Sở hữu và các route cũ được giữ lại.
+- Không thay đổi Bundle ID, extension, App Group, API key, dữ liệu học hoặc xử lý quyền riêng tư. Đây là bước hợp nhất lối truy cập, chưa xóa mã các engine trùng lặp.

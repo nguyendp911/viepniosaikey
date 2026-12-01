@@ -9,7 +9,7 @@ import PhotosUI
 struct ContentView: View {
     @State var provider = KeyboardSettings.provider
     @State var recipientMode = KeyboardSettings.recipientMode
-    @State var selectedPage = "couple"
+    @State var selectedPage = "keyboard"
     @State var showCouplePrivacy = false
     @State var geminiAPIKey = KeyboardSettings.geminiAPIKey
     @State var geminiModel = KeyboardSettings.geminiModel
