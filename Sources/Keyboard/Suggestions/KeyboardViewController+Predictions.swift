@@ -105,6 +105,10 @@ extension KeyboardViewController {
                 if sentenceSuggestionsEnabled && autoLanguageAllowed && autoSettings.mode != "off" {
                     let context=VietnameseAutoCorrect.context(prefixContext)
                     let model=VietnameseAutoCorrect.completions(context:context,partial:word,limit:3).filter{$0.contains(" ")}
+                    if let completion=model.first,!results.contains(completion) {
+                        // Keep typed word and strongest correction visible.
+                        results.insert(completion,at:min(2,results.count))
+                    }
                     results += model.filter{!results.contains($0)}
                 }
                 let extra=pro7.expandedBar && wordSuggestionsEnabled ? SmartTyping.predictions(prefix:word,learned:personalWords,limit:12) : []

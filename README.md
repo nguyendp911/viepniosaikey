@@ -328,3 +328,5 @@ Tự sửa tại dấu cách/dấu câu/Enter với 107 mẫu sửa từ theo ng
 
 ### Vietnamese Intelligence Engine 2.0
 Mô hình n-gram offline nhỏ, khởi tạo từ 150 câu mẫu chọn lọc và corpus hiện có; lập chỉ mục ngữ cảnh 1–4 từ, gợi ý phần tiếp nối tối đa 5 từ. Thêm 73 mẫu lỗi nhập liệu và phát hiện lỗi đơn (phím gần, đảo ký tự, thêm/bớt ký tự) có bằng chứng n-gram. Chỉ tự sửa khi đủ tin cậy. Đánh giá lại tối đa 5 từ do keyboard xác minh tự nhập, phục hồi cụm từ bằng mẫu ngữ cảnh; không sửa văn bản cũ ngoài phiên. Tiếp tục dùng dữ liệu n-gram cá nhân và phản hồi từ chối/đồng ý, không gửi dữ liệu lên mạng. Không phải mô hình thần kinh hoặc corpus tiếng Việt quy mô lớn; chưa đo chất lượng trên tập văn bản độc lập hoặc thiết bị thật.
+
+Bản 2.0 tích hợp gợi ý n-gram cả lúc gõ dở và sau dấu cách; luôn ưu tiên cụm đã học của người dùng. Trọng số phím nhầm được rút ra từ các cặp sửa đã xác nhận nhiều lần, giới hạn ảnh hưởng và không tự sửa nếu ngữ cảnh yếu. Không lưu dữ liệu tọa độ phím mới; vùng chạm và hiệu chỉnh phím hiện có vẫn giữ nguyên.

@@ -139,13 +139,18 @@ final class KeyboardViewController: UIInputViewController {
             let last = PersonalPhraseModel.context(anchor).last ?? ""
             words += TypingProText.emoji(last).filter { !words.contains($0) }
         }
-        words=personalized+words.filter{!personalized.contains($0)}
-        everydayCompletionLabel=everyday7.liveCompletion && useSentenceSuggestions ? personalized.first(where:{$0.contains(" ")}) : nil
+        let model: [String]
+        if canVietnameseCorrect && useSentenceSuggestions {
+            model=VietnameseAutoCorrect.completions(context:VietnameseAutoCorrect.context(anchor),limit:3)
+        } else {model=[]}
+        var seen=Set<String>()
+        words=(personalized+model+words).filter{seen.insert($0).inserted}
+        everydayCompletionLabel=everyday7.liveCompletion && useSentenceSuggestions ? (personalized+model).first(where:{$0.contains(" ")}) : nil
         guard !words.isEmpty else { updateCandidates(); return }
         nextWordAnchor = anchor
         nextWordDocument = textDocumentProxy.documentIdentifier
         updateCandidates(words)
-        if everyday7.expandedBar {everydayExpandedChoices=allPersonalized.filter{!words.contains($0)}}
+        if everyday7.expandedBar {everydayExpandedChoices=(allPersonalized+model).filter{!words.contains($0)}}
     }
     var typingTouchCount: UInt64 = 0
     // Set only after this keyboard inserts a word boundary. The next letter
@@ -309,7 +314,10 @@ final class KeyboardViewController: UIInputViewController {
         applyTheme()
         if hapticsEnabled && hapticsStyle == "light" { haptic.prepare() }
         // Build dictionaries off the main thread so the first keys are not slow.
-        DispatchQueue.global(qos: .userInitiated).async { SmartTyping.warmUp() }
+        DispatchQueue.global(qos: .userInitiated).async {
+            SmartTyping.warmUp()
+            _ = VietnameseAutoCorrect.modelIndex
+        }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {

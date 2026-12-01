@@ -546,6 +546,26 @@ enum VietnameseAutoCorrect {
     }
     // A single adjacent-key substitution, repeated/missing character, or
     // transposition. No general fuzzy rewrite of valid words or names.
+    static func learnedKeyWeight(_ source:String,_ target:String,feedback:TypingProFeedback)->Int {
+        let a=Array(source),b=Array(target)
+        guard a.count==b.count else{return 0}
+        let differences=a.indices.filter{a[$0] != b[$0]}
+        guard differences.count==1,let index=differences.first,nearKey(a[index],b[index]) else{return 0}
+        let from=TypingProText.fold(String(a[index])),to=TypingProText.fold(String(b[index]))
+        var evidence=0
+        for pair in feedback.pairs where pair.accepted>=2 && pair.accepted>pair.rejected {
+            let p=Array(pair.source),q=Array(pair.target)
+            guard p.count==q.count else{continue}
+            let changes=p.indices.filter{p[$0] != q[$0]}
+            if changes.count==1,let i=changes.first,
+               TypingProText.fold(String(p[i]))==from,TypingProText.fold(String(q[i]))==to {
+                evidence+=min(5,pair.accepted-pair.rejected)
+            }
+        }
+        // Never turn weak context into an automatic correction using this
+        // small personal prior alone.
+        return min(8,evidence)
+    }
     static func singleTypingError(_ source:String,_ target:String)->Bool {
         let a=Array(source),b=Array(target)
         guard (3...24).contains(a.count),(2...24).contains(b.count),a != b else{return false}
@@ -706,7 +726,7 @@ enum VietnameseAutoCorrect {
                     }
                 }
                 for (candidate,score) in evidence {
-                    let confidence=score>=36 ? 100+min(15,score/4) : 55
+                    let confidence=score>=36 ? 100+min(15,score/4)+learnedKeyWeight(w,candidate,feedback:feedback) : 55
                     ranked[candidate]=max(ranked[candidate] ?? 0,confidence)
                 }
             }
