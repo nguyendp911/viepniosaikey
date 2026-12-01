@@ -6,6 +6,9 @@ struct AutoPreviousWord {
     let word:String
     let after:String
     var originalBeforeCorrection:String?=nil
+    // Only words typed and committed in this session; bounded to four.
+    var history:[String]=[]
+    var historyPrefix:String=""
 }
 struct AutoCorrectionUndo {
     let document:UUID
@@ -45,6 +48,21 @@ extension KeyboardViewController {
         guard !word.isEmpty,word.count<=24,before.hasSuffix(prefix+word) else{resetAutoWord();return}
         autoWordExpected=before
     }
+    func learnAcceptedVietnameseCorrection() {
+        guard let edit=autoCorrectionUndo,
+              textDocumentProxy.documentIdentifier==edit.document,
+              textDocumentProxy.documentContextBeforeInput==edit.expectedBefore,
+              (textDocumentProxy.documentContextAfterInput ?? "")==edit.after,
+              (textDocumentProxy.selectedText?.isEmpty ?? true),
+              learnWordsEnabled,!proPrivate,!KeyboardSettings.privateTypingMode else{return}
+        let original=edit.original.split(separator:" ").map(String.init)
+        let corrected=edit.corrected.split(separator:" ").map(String.init)
+        guard original.count==corrected.count else{return}
+        for (source,target) in zip(original,corrected) where source != target &&
+            !SmartTyping.vietnameseSet.contains(source.lowercased()) && !SmartTyping.englishSet.contains(source.lowercased()) {
+            recordPro6Feedback(source:source,target:target,accepted:true)
+        }
+    }
     func applyVietnameseCorrection(boundary:String)->AutoCorrectionUndo? {
         defer{resetAutoWord()}
         let previousOwned=autoPreviousWord
@@ -63,7 +81,36 @@ extension KeyboardViewController {
         let token=before.split(whereSeparator:{$0.isWhitespace}).last ?? ""
         guard token.allSatisfy(\.isLetter) else{return nil}
         let feedback=learnWordsEnabled && !proPrivate && pro6FeedbackRevision==TypingProFeedback.revision ? pro6Feedback : TypingProFeedback()
-        let protected=Set(customWords.keys)
+        let protected=Set(customWords.keys).union(cachedReplacements.keys).union(cachedSnippets.keys)
+        let ownedHistory:[String]
+        let ownedPrefix:String
+        if let owned=previousOwned,owned.document==textDocumentProxy.documentIdentifier,
+           owned.after==autoWordAfter,!owned.history.isEmpty,
+           previous.hasSuffix(owned.historyPrefix+owned.history.joined(separator:" ")+" ") {
+            ownedHistory=owned.history;ownedPrefix=owned.historyPrefix
+        } else {ownedHistory=[];ownedPrefix=prefix}
+        func remember(_ last:String,original:String?=nil,history:[String],historyPrefix:String) {
+            guard boundary==" ",let current=textDocumentProxy.documentContextBeforeInput else{return}
+            let limited=Array(history.suffix(4))
+            let dropped=history.dropLast(limited.count)
+            let base=historyPrefix+(dropped.isEmpty ? "" : dropped.joined(separator:" ")+" ")
+            autoPreviousWord=AutoPreviousWord(document:textDocumentProxy.documentIdentifier,
+                prefix:String(current.dropLast(last.count).suffix(40)),word:last,after:autoWordAfter ?? "",
+                originalBeforeCorrection:original,history:limited,historyPrefix:String(base.suffix(40)))
+        }
+        if let recovered=VietnameseAutoCorrect.sentenceRecovery(words:ownedHistory+[word],settings:vietnameseAutoCorrect,protected:protected,feedback:feedback),
+           before.hasSuffix(recovered.original),
+           let edit=FastTyping.edit(from:recovered.original,to:recovered.corrected) {
+            let anchor=String(before.dropLast(recovered.original.count).suffix(40))
+            for _ in 0..<edit.deleteCount{textDocumentProxy.deleteBackward()}
+            if !edit.insertion.isEmpty{textDocumentProxy.insertText(edit.insertion)}
+            let parts=recovered.corrected.split(separator:" ").map(String.init)
+            recentWord=parts.last ?? word
+            // Do not learn the superseded sentence as a new phrase.
+            resetPhraseContext()
+            remember(recentWord,history:parts,historyPrefix:anchor)
+            return AutoCorrectionUndo(document:textDocumentProxy.documentIdentifier,prefix:anchor,original:recovered.original,corrected:recovered.corrected,after:autoWordAfter ?? "")
+        }
         // Correct the preceding word only when it was also typed in this
         // keyboard session, the exact host context matches and the bigram
         // is one of our explicit patterns.
@@ -84,9 +131,7 @@ extension KeyboardViewController {
                 phraseChain[phraseChain.count-1]=parts[0].lowercased()
                 phraseStart=String((owned.prefix+parts[0]+" ").suffix(40))
             }
-            if boundary==" ",let current=textDocumentProxy.documentContextBeforeInput {
-                autoPreviousWord=AutoPreviousWord(document:owned.document,prefix:String(current.dropLast(recentWord.count).suffix(40)),word:recentWord,after:owned.after)
-            }
+            remember(recentWord,history:parts,historyPrefix:owned.prefix)
             return AutoCorrectionUndo(document:owned.document,prefix:owned.prefix,original:owned.word+" "+word,corrected:recovered,after:owned.after)
         }
         let learned=learnWordsEnabled && !proPrivate && phraseRevision==PersonalPhraseStore.revision ? phraseModel : nil
@@ -95,7 +140,7 @@ extension KeyboardViewController {
               explicitVietnamese:useSmartBilingual && bilingualPreference == .vietnamese,english:SmartTyping.englishSet,known:SmartTyping.vietnameseSet,
               protected:protected,feedback:feedback,learned:learned,accentBuckets:SmartTyping.accentBuckets,following:following)
         guard let choice=choices.first,choice.automatic else{
-            if boundary==" " {autoPreviousWord=AutoPreviousWord(document:textDocumentProxy.documentIdentifier,prefix:prefix,word:word,after:autoWordAfter ?? "")}
+            remember(word,history:ownedHistory+[word],historyPrefix:ownedPrefix)
             return nil
         }
         let corrected=EverydayLanguage.accent(choice.text,style:everyday7.accentStyle)
@@ -103,7 +148,7 @@ extension KeyboardViewController {
         for _ in 0..<edit.deleteCount{textDocumentProxy.deleteBackward()}
         if !edit.insertion.isEmpty{textDocumentProxy.insertText(edit.insertion)}
         recentWord=corrected
-        if boundary==" " {autoPreviousWord=AutoPreviousWord(document:textDocumentProxy.documentIdentifier,prefix:prefix,word:corrected,after:autoWordAfter ?? "",originalBeforeCorrection:word)}
+        remember(corrected,original:word,history:ownedHistory+[corrected],historyPrefix:ownedPrefix)
         return AutoCorrectionUndo(document:textDocumentProxy.documentIdentifier,prefix:prefix,original:word,corrected:corrected,after:autoWordAfter ?? "")
     }
     func finishVietnameseCorrection(_ edit:AutoCorrectionUndo?,boundary:String) {

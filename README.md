@@ -325,3 +325,6 @@ The existing keyboard Tools button opens a functional catalog grouped by use ins
 
 ### Chính tả tiếng Việt theo ngữ cảnh (Core Edition)
 Tự sửa tại dấu cách/dấu câu/Enter với 107 mẫu sửa từ theo ngữ cảnh và 50 cụm sửa lỗi hai từ được kiểm thử. Ví dụ: không giám → không dám, chia sẽ → chia sẻ, bổ xung → bổ sung, sử lý → xử lý, trân thành → chân thành. Nếu gõ tiếp sát sau khi giám đã được sửa thành dám, phục hồi giám sát khi cả hai từ thuộc cùng phiên gõ và ngữ cảnh khớp. Không sửa từ đứng riêng chỉ vì có một từ gần giống, giữ từ điển cá nhân, chế độ English, riêng tư và nút xóa hoàn tác. Không gọi AI hoặc API. Tính năng chốt ở ranh giới từ, không can thiệp vào các phím Telex đang nhập.
+
+### Vietnamese Intelligence Engine 2.0
+Mô hình n-gram offline nhỏ, khởi tạo từ 150 câu mẫu chọn lọc và corpus hiện có; lập chỉ mục ngữ cảnh 1–4 từ, gợi ý phần tiếp nối tối đa 5 từ. Thêm 73 mẫu lỗi nhập liệu và phát hiện lỗi đơn (phím gần, đảo ký tự, thêm/bớt ký tự) có bằng chứng n-gram. Chỉ tự sửa khi đủ tin cậy. Đánh giá lại tối đa 5 từ do keyboard xác minh tự nhập, phục hồi cụm từ bằng mẫu ngữ cảnh; không sửa văn bản cũ ngoài phiên. Tiếp tục dùng dữ liệu n-gram cá nhân và phản hồi từ chối/đồng ý, không gửi dữ liệu lên mạng. Không phải mô hình thần kinh hoặc corpus tiếng Việt quy mô lớn; chưa đo chất lượng trên tập văn bản độc lập hoặc thiết bị thật.

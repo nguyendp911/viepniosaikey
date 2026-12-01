@@ -13,7 +13,7 @@ struct EverydayLanguageSettings:View {
                     Text("Tắt").tag("off");Text("Chỉ gợi ý").tag("suggest");Text("Tự sửa thận trọng").tag("careful");Text("Tự sửa nâng cao").tag("advanced")
                 }
                 Toggle("Tự thêm dấu tiếng Việt",isOn:$correction.restoreAccents)
-                Text("Tự sửa chính tả theo ngữ cảnh ngay trong ô nhập khi chốt từ bằng dấu cách, dấu câu hoặc xuống dòng: không giám → không dám, chia sẽ → chia sẻ, bổ xung → bổ sung. Nếu gõ tiếp giám sát, hệ thống khôi phục giám. Nhấn xóa ngay sau khi sửa để giữ từ gốc. Hoạt động offline, không sửa trong English hoặc riêng tư. Mở lại bàn phím để áp dụng.").font(.caption)
+                Text("Vietnamese Intelligence 2.0: sửa từ theo ngữ cảnh, nhầm phím, đánh giá lại tối đa 5 từ vừa gõ và dự đoán câu offline. Ví dụ không giám → không dám, khôgn → không, có vẽ đang → có vẻ đang. Nhấn xóa ngay sau khi sửa để giữ từ gốc. Không sửa trong English hoặc riêng tư. Mở lại bàn phím để áp dụng.").font(.caption)
             }
             Section("Dự đoán & tự học"){
                 Toggle("Live Text Completion",isOn:$prefs.liveCompletion)

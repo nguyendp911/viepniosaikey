@@ -102,7 +102,29 @@ import CryptoKit
         precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:noRestore,explicitVietnamese:true,english:[],known:known).first?.automatic==true)
         var disabled=config;disabled.mode="off"
         precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:disabled,explicitVietnamese:true,english:[],known:known).isEmpty)
-        print("PASS contextual Vietnamese spelling and compound recovery")
+        let vi=VietnameseAutoCorrect.self
+        for (source,target) in vi.contextualTypos {
+            precondition(vi.choices(word:source,context:["em"],settings:config,explicitVietnamese:true,english:[],known:[],protected:[]).first(where:{$0.automatic})?.text==target,source)
+        }
+        for (source,target) in vi.sentenceRechecks where source.split(separator:" ").count>=3 {
+            let words=source.split(separator:" ").map(String.init)
+            precondition(vi.sentenceRecovery(words:words,settings:config)?.corrected==target,source)
+        }
+        precondition(vi.sentenceRecovery(words:["anh","có","vẽ","đang"],settings:config)?.corrected=="có vẻ đang")
+        precondition(vi.sentenceRecovery(words:["anh","có","vẽ","tranh"],settings:config)==nil)
+        precondition(vi.sentenceRecovery(words:["cố","gắn","cái","này"],settings:config)==nil)
+        precondition(vi.sentenceRecovery(words:["có","vẽ","đang"],settings:config,protected:["vẽ"])==nil)
+        precondition(vi.sentenceRecovery(words:["có","vẽ","đang"],settings:suggestOnly)==nil)
+        precondition(vi.singleTypingError("khôgn","không"))
+        precondition(vi.singleTypingError("đượcc","được"))
+        precondition(vi.nearKey("g","h"))
+        precondition(!vi.nearKey("q","m"))
+        precondition(vi.completions(context:["em","ăn"],limit:8).contains("gì chưa nè"))
+        precondition(vi.completions(context:["em","ăn"],partial:"gì",limit:8).contains("gì chưa nè"))
+        precondition(vi.completions(context:["em","ăn"],partial:"xyz").isEmpty)
+        precondition(vi.choices(word:"Khôgn",context:["em"],settings:config,explicitVietnamese:true,english:[],known:[]).allSatisfy{!$0.automatic})
+        precondition(vi.choices(word:"khôgn",context:["em"],settings:config,explicitVietnamese:true,english:[],known:["khôgn"]).allSatisfy{!$0.automatic})
+        print("PASS Vietnamese Intelligence 2.0: contextual spelling, bounded n-grams, typo detection, sentence recheck and protection")
         precondition(correction("an","I have ")==nil && correction("on","turn it ")==nil)
         precondition(correction("ban","")==nil)
         precondition(VietnameseAutoCorrect.pairRecovery(previous:"hom",current:"nay",settings:config)=="hôm nay")

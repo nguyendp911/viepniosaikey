@@ -245,6 +245,343 @@ enum VietnameseAutoCorrect {
         guard parts.count==2,!feedback.rejects(previous,parts[0]),!feedback.rejects(current,parts[1]) else{return nil}
         return preserveCase(parts[0],source:previous)+" "+preserveCase(parts[1],source:current)
     }
+    // Compact local language model trained once from curated Vietnamese
+    // examples, with bounded 1-4 word context and explicit completions.
+    static let modelCorpus:[String] = """
+    anh không dám nói
+    em không dám hỏi
+    tôi không dám chắc
+    không giám sát công việc
+    không giám định tài sản
+    có vẻ đang buồn
+    có vẻ rất vui
+    có vẻ không ổn
+    có vẻ hơi mệt
+    có vẻ như vậy
+    có vẽ tranh không
+    anh sẽ cố gắng hơn
+    em sẽ cố gắng hết sức
+    cố gắn cái này vào
+    cố gắn lại chiếc chân
+    dành thời gian cho em
+    dành thời gian cho gia đình
+    giành chiến thắng
+    giành quyền kiểm soát
+    anh rất chân thành
+    chân thành cảm ơn bạn
+    trân trọng cảm ơn
+    trân trọng kính chào
+    em ăn gì chưa nè
+    em ăn cơm chưa
+    anh ăn cơm chưa
+    em ăn tối chưa
+    em đang làm gì vậy
+    anh đang làm gì đó
+    em đang ở đâu vậy
+    anh đang trên đường về
+    anh sẽ về sớm thôi
+    em có muốn đi chơi không
+    em có muốn ăn gì không
+    hôm nay em có mệt không
+    hôm nay công việc thế nào
+    hôm nay trời đẹp quá
+    ngày mai mình gặp nhau nhé
+    tối nay em có rảnh không
+    chúc em ngủ ngon nhé
+    chúc bạn một ngày tốt lành
+    chúc bạn luôn vui vẻ
+    anh nhớ em nhiều lắm
+    em nhớ anh nhiều lắm
+    anh thương em rất nhiều
+    anh rất vui khi gặp em
+    anh muốn nói chuyện với em
+    mình nói chuyện sau nhé
+    em đừng suy nghĩ nhiều
+    anh đang suy nghĩ về chuyện đó
+    em nghỉ ngơi một chút đi
+    anh không biết phải làm sao
+    anh không muốn em buồn
+    em cứ yên tâm nhé
+    mọi chuyện sẽ ổn thôi
+    cảm ơn em rất nhiều
+    cảm ơn bạn đã giúp đỡ
+    xin lỗi vì đã làm phiền
+    chúng ta cùng cố gắng
+    tôi muốn trao đổi về công việc
+    tôi đang xử lý công việc
+    tôi sẽ gửi thông tin sau
+    tôi sẽ liên hệ lại
+    xin vui lòng xác nhận
+    xin vui lòng cung cấp thông tin
+    vui lòng kiểm tra lại
+    cần bổ sung thông tin
+    cần giải quyết vấn đề
+    cần đảm bảo chất lượng
+    cần thực hiện đúng quy định
+    cần dành thời gian kiểm tra
+    cần nâng cao năng suất
+    chúng tôi xin thông báo
+    chúng tôi rất mong nhận được phản hồi
+    chúng tôi sẽ hỗ trợ bạn
+    tôi đã nhận được thông tin
+    tôi sẽ sắp xếp thời gian
+    tôi sẽ gửi tài liệu
+    tôi sẽ hoàn thành công việc
+    tôi muốn tìm hiểu thêm
+    tôi đang học tiếng việt
+    tôi đang sử dụng ứng dụng
+    tôi cần sự giúp đỡ
+    tôi rất vui được gặp bạn
+    xin chào tất cả mọi người
+    hẹn gặp lại vào ngày mai
+    chúc mừng sinh nhật bạn
+    chúc bạn thật nhiều sức khỏe
+    chúc gia đình luôn hạnh phúc
+    chúc mọi người thành công
+    hãy chăm sóc bản thân
+    hãy giữ gìn sức khỏe
+    hãy cẩn thận khi đi đường
+    hãy chia sẻ với bạn bè
+    hãy tin tưởng vào bản thân
+    hãy trân trọng những gì đang có
+    thật lòng cảm ơn bạn
+    đừng lo lắng quá nhiều
+    đừng bỏ cuộc giữa chừng
+    không có gì đâu
+    không sao đâu em
+    không cần phải lo lắng
+    được rồi mình hiểu rồi
+    mình sẽ cố gắng hơn
+    mình dành thời gian cho nhau
+    mình có thể nói chuyện không
+    mình muốn đi ăn cơm
+    mình đi uống cà phê nhé
+    mình sẽ đến đúng giờ
+    mình sẽ chờ bạn ở đây
+    bạn có khỏe không
+    bạn đang làm gì vậy
+    bạn có thể giúp tôi không
+    bạn muốn ăn gì hôm nay
+    bạn có thể giải thích thêm
+    bạn hãy kiểm tra chính tả
+    vui lòng nhập chính xác
+    vui lòng đọc kỹ hướng dẫn
+    đọc sách mỗi ngày
+    học tập và làm việc
+    cải thiện chất lượng sản phẩm
+    phát triển ứng dụng bàn phím
+    nâng cấp hệ thống
+    kiểm tra kết quả
+    bảo vệ thông tin cá nhân
+    quản lý thời gian hiệu quả
+    tôn trọng ý kiến của người khác
+    đề xuất phương án giải quyết
+    sắp xếp công việc hợp lý
+    sử dụng từ điển tiếng việt
+    sửa lỗi chính tả
+    phân tích ngữ cảnh
+    dự đoán từ tiếp theo
+    gõ tiếng việt có dấu
+    gửi lời chúc tốt đẹp
+    giữ lời hứa của mình
+    chia sẻ những điều thú vị
+    chăm sóc người thân
+    lắng nghe và thấu hiểu
+    nỗ lực mỗi ngày
+    cố gắng không ngừng
+    trải nghiệm thực tế
+    kinh nghiệm làm việc
+    trách nhiệm của mỗi người
+    kết quả tốt đẹp
+    một ngày bình yên
+    một chút thời gian
+    một người bạn tốt
+    một công việc mới
+    một cuộc sống tốt đẹp
+    """.split(separator:"\n").map(String.init)
+    static let contextualTypos:[String:String] = [
+        "khôgn":"không",
+        "thươgn":"thương",
+        "đượcc":"được",
+        "nhơss":"nhớ",
+        "ngừoi":"người",
+        "chuyệnn":"chuyện",
+        "khôngg":"không",
+        "thươnng":"thương",
+        "ngườii":"người",
+        "đưọc":"được",
+        "đựoc":"được",
+        "nhiềuu":"nhiều",
+        "nhiêù":"nhiều",
+        "muốnn":"muốn",
+        "buồnn":"buồn",
+        "đangg":"đang",
+        "chưaa":"chưa",
+        "cơmm":"cơm",
+        "côgn":"công",
+        "việcc":"việc",
+        "thànnh":"thành",
+        "tươgn":"tương",
+        "mừgn":"mừng",
+        "làmm":"làm",
+        "nhớơ":"nhớ",
+        "giốgn":"giống",
+        "trườgn":"trường",
+        "thườgn":"thường",
+        "nóii":"nói",
+        "biếtt":"biết",
+        "hiểuu":"hiểu",
+        "ságn":"sáng",
+        "đúgn":"đúng",
+        "vâỵ":"vậy",
+        "thấyy":"thấy",
+        "rồii":"rồi",
+        "đẹpp":"đẹp",
+        "ngàyy":"ngày",
+        "lạii":"lại",
+        "gặpp":"gặp",
+        "cảmm":"cảm",
+        "ơnn":"ơn",
+        "lỗii":"lỗi",
+        "chínnh":"chính",
+        "tốtt":"tốt",
+        "nhanhh":"nhanh",
+        "chậmm":"chậm",
+        "nhầmm":"nhầm",
+        "thậtt":"thật",
+        "quáa":"quá",
+        "đờii":"đời",
+        "sốgn":"sống",
+        "cườii":"cười",
+        "mệtt":"mệt",
+        "khoẻe":"khoẻ",
+        "khỏee":"khỏe",
+        "hỏii":"hỏi",
+        "trảa":"trả",
+        "lờii":"lời",
+        "đọcc":"đọc",
+        "viếtt":"viết",
+        "họcc":"học",
+        "nhậpp":"nhập",
+        "mậtt":"mật",
+        "khẩuu":"khẩu",
+        "thôgn":"thông",
+        "tinn":"tin",
+        "dữữ":"dữ",
+        "liệuu":"liệu",
+        "bạnn":"bạn",
+        "anhh":"anh",
+        "mìnnh":"mình",
+        "tôii":"tôi"
+    ]
+    static let sentenceRechecks:[String:String] = [
+        "có vẽ đang":"có vẻ đang",
+        "có vẽ rất":"có vẻ rất",
+        "có vẽ hơi":"có vẻ hơi",
+        "có vẽ như":"có vẻ như",
+        "có vẽ không ổn":"có vẻ không ổn",
+        "sẽ cố gắn hơn":"sẽ cố gắng hơn",
+        "cố gắn hết sức":"cố gắng hết sức",
+        "giành thời gian":"dành thời gian",
+        "dành chiến thắng":"giành chiến thắng",
+        "có lẻ là":"có lẽ là",
+        "có lẻ không":"có lẽ không",
+        "không lẻ nào":"không lẽ nào",
+        "nghĩ ngơi một":"nghỉ ngơi một",
+        "cảm thấy bức súc":"cảm thấy bức xúc",
+        "không thể chối cải":"không thể chối cãi",
+        "đã sảy ra":"đã xảy ra",
+        "sẽ sảy ra":"sẽ xảy ra",
+        "cần phải sửa chửa":"cần phải sửa chữa",
+        "rất đáng trân trộng":"rất đáng trân trọng",
+        "điều đó có nghỉa":"điều đó có nghĩa",
+        "có ý nghỉa":"có ý nghĩa",
+        "tôi đã sẵng sàng":"tôi đã sẵn sàng",
+        "hết sức cẩn thẩn":"hết sức cẩn thận"
+    ]
+    static let modelIndex:[String:[String:Int]] = {
+        var result:[String:[String:Int]]=[:]
+        for phrase in Set(modelCorpus+phrases) {
+            let words=phrase.split(separator:" ").map(String.init)
+            guard words.count>=2 else{continue}
+            for i in 1..<words.count {
+                for length in 1...min(4,i) {
+                    let key=words[(i-length)..<i].joined(separator:" ")
+                    for count in 1...min(5,words.count-i) {
+                        let continuation=words[i..<(i+count)].joined(separator:" ")
+                        result[key,default:[:]][continuation,default:0]+=1
+                    }
+                }
+            }
+        }
+        return result
+    }()
+    static func completions(context:[String],partial:String="",limit:Int=3)->[String] {
+        let prior=Array(context.suffix(4)).map{$0.lowercased()}
+        guard !prior.isEmpty,limit>0 else{return []}
+        var scored:[String:Int]=[:]
+        for n in 1...prior.count {
+            for (value,count) in modelIndex[prior.suffix(n).joined(separator:" ")] ?? [:] {
+                let first=String(value.split(separator:" ").first ?? "")
+                guard partial.isEmpty || first.hasPrefix(partial.lowercased()),value != partial.lowercased() else{continue}
+                let score=n*1000+min(count,30)*30+min(5,value.split(separator:" ").count)*12
+                scored[value]=max(scored[value] ?? 0,score)
+            }
+        }
+        return scored.sorted{$0.value==$1.value ? $0.key<$1.key : $0.value>$1.value}.prefix(min(8,limit)).map(\.key)
+    }
+    static func nearKey(_ a:Character,_ b:Character)->Bool {
+        let rows=["qwertyuiop","asdfghjkl","zxcvbnm"]
+        let x=TypingProText.fold(String(a)),y=TypingProText.fold(String(b))
+        guard x.count==1,y.count==1,x != y else{return false}
+        var p:(Double,Int)?,q:(Double,Int)?
+        for (r,row) in rows.enumerated() {
+            for (i,ch) in row.enumerated() {
+                if String(ch)==x {p=(Double(i)+Double(r)*0.35,r)}
+                if String(ch)==y {q=(Double(i)+Double(r)*0.35,r)}
+            }
+        }
+        guard let p,let q else{return false}
+        return abs(p.0-q.0)<=1.1 && abs(p.1-q.1)<=1
+    }
+    // A single adjacent-key substitution, repeated/missing character, or
+    // transposition. No general fuzzy rewrite of valid words or names.
+    static func singleTypingError(_ source:String,_ target:String)->Bool {
+        let a=Array(source),b=Array(target)
+        guard (3...24).contains(a.count),(2...24).contains(b.count),a != b else{return false}
+        if a.count==b.count {
+            let mismatches=a.indices.filter{a[$0] != b[$0]}
+            if mismatches.count==1,let i=mismatches.first{return nearKey(a[i],b[i])}
+            if mismatches.count==2 {
+                let i=mismatches[0],j=mismatches[1]
+                return j==i+1 && TypingProText.fold(String(a[i]))==TypingProText.fold(String(b[j])) && TypingProText.fold(String(a[j]))==TypingProText.fold(String(b[i]))
+            }
+            return false
+        }
+        guard abs(a.count-b.count)==1 else{return false}
+        let longer=a.count>b.count ? a:b,shorter=a.count>b.count ? b:a
+        return longer.indices.contains { index in
+            var candidate=longer;candidate.remove(at:index);return candidate==shorter
+        }
+    }
+    static func sentenceRecovery(words:[String],settings:VietnameseAutoCorrectSettings,protected:Set<String>=[],feedback:TypingProFeedback=TypingProFeedback())->(original:String,corrected:String,count:Int)? {
+        guard ["careful","advanced"].contains(settings.mode),words.count>=3 else{return nil}
+        for count in stride(from:min(5,words.count),through:3,by:-1) {
+            let input=Array(words.suffix(count))
+            guard input.allSatisfy({$0.allSatisfy(\.isLetter)}),
+                  !input.dropFirst().contains(where:{$0.first?.isUppercase==true}),
+                  let replacement=sentenceRechecks[input.map{$0.lowercased()}.joined(separator:" ")] else{continue}
+            let parts=replacement.split(separator:" ").map(String.init)
+            guard parts.count==input.count else{continue}
+            let safe=zip(input,parts).allSatisfy{pair in
+                pair.0.lowercased()==pair.1 || (!protected.contains(pair.0.lowercased()) && !feedback.rejects(pair.0,pair.1))
+            }
+            guard safe else{continue}
+            let target=zip(input,parts).map{preserveCase($0.1,source:$0.0)}.joined(separator:" ")
+            return (input.joined(separator:" "),target,count)
+        }
+        return nil
+    }
     static let fixed:[String:String]=["giử":"giữ","sữ":"sửa","xắp":"sắp","chuyễn":"chuyển","nhiểu":"nhiều","ngĩ":"nghĩ","iêu":"yêu","buồngg":"buồn"]
     static let phrases=TypingProText.examples+[
         "em ăn gì chưa nè","em ăn cơm chưa","em ăn gì chưa","em ăn","anh ăn cơm chưa","em chưa ăn cơm",
@@ -352,6 +689,26 @@ enum VietnameseAutoCorrect {
             for target in EverydayLanguage.spell(w,known:known) {ranked[target]=max(ranked[target] ?? 0,40)}
             if !known.contains(w),!english.contains(w),w.count>=3,viContext {
                 for target in typoVariants(w,known:known) {ranked[target]=max(ranked[target] ?? 0,30)}
+            }
+        }
+        // Avoid guessing from dictionary distance alone. A curated typo
+        // may auto-correct; a novel typo needs a strong local n-gram match.
+        let protectedForm=word.first?.isUppercase==true || english.contains(w) || known.contains(w) ||
+            EverydayLanguage.regionWords.values.contains(where:{$0.contains(w)}) || EverydayLanguage.abbreviations[w] != nil
+        if !protectedForm && (viContext || !ascii) {
+            if let target=contextualTypos[w] {ranked[target]=max(ranked[target] ?? 0,125)}
+            if settings.restoreAccents || !ascii {
+                var evidence:[String:Int]=[:]
+                for n in 1...max(1,min(4,preceding.count)) where n<=preceding.count {
+                    let key=preceding.suffix(n).joined(separator:" ")
+                    for (candidate,count) in modelIndex[key] ?? [:] where !candidate.contains(" ") && singleTypingError(w,candidate) {
+                        evidence[candidate]=max(evidence[candidate] ?? 0,n*12+min(8,count)*4)
+                    }
+                }
+                for (candidate,score) in evidence {
+                    let confidence=score>=36 ? 100+min(15,score/4) : 55
+                    ranked[candidate]=max(ranked[candidate] ?? 0,confidence)
+                }
             }
         }
         let sorted=ranked.filter{!feedback.rejects(w,$0.key) && $0.key != w}

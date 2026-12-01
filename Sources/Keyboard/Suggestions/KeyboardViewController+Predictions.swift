@@ -53,7 +53,7 @@ extension KeyboardViewController {
         let pro7=everyday7
         let autoSettings=vietnameseAutoCorrect
         let autoVietnamese = useSmartBilingual && bilingualPreference == .vietnamese
-        let autoLanguageAllowed = offlineConfig.layout.latin && (!useSmartBilingual || (bilingualPreference != .english && pro6Language != .english))
+        let autoLanguageAllowed = !proPrivate && !KeyboardSettings.privateTypingMode && offlineConfig.layout.latin && (!useSmartBilingual || (bilingualPreference != .english && pro6Language != .english))
         let autoProtected=Set(customWords.keys)
         let autoFeedback=learnWordsEnabled && !proPrivate ? pro6Feedback : TypingProFeedback()
         let feedback = !proPrivate && pro6.corrections ? pro6Feedback : TypingProFeedback()
@@ -101,6 +101,11 @@ extension KeyboardViewController {
                 if autoLanguageAllowed && wordSuggestionsEnabled && autoSettings.mode != "off" {
                     let choices=VietnameseAutoCorrect.choices(word:word,context:VietnameseAutoCorrect.context(prefixContext),settings:autoSettings,explicitVietnamese:autoVietnamese,english:SmartTyping.englishSet,known:SmartTyping.vietnameseSet,protected:autoProtected,feedback:autoFeedback,learned:phraseSnapshot,includeTypos:true,accentBuckets:SmartTyping.accentBuckets).map(\.text)
                     results=[word]+choices+results.filter{$0 != word && !choices.contains($0)}
+                }
+                if sentenceSuggestionsEnabled && autoLanguageAllowed && autoSettings.mode != "off" {
+                    let context=VietnameseAutoCorrect.context(prefixContext)
+                    let model=VietnameseAutoCorrect.completions(context:context,partial:word,limit:3).filter{$0.contains(" ")}
+                    results += model.filter{!results.contains($0)}
                 }
                 let extra=pro7.expandedBar && wordSuggestionsEnabled ? SmartTyping.predictions(prefix:word,learned:personalWords,limit:12) : []
                 let learned=phraseSnapshot.suggestions(context:PersonalPhraseModel.context(prefixContext),partial:word,limit:pro7.expandedBar ? 8 : 2,minimum:max(2,min(5,pro6.confidence)),accentFallback:autoLanguageAllowed && autoSettings.restoreAccents && autoSettings.mode != "off" && !SmartTyping.englishSet.contains(word.lowercased()))

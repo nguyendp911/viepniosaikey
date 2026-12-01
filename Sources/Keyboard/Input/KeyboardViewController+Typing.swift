@@ -425,6 +425,7 @@ extension KeyboardViewController {
     }
 
     func beginTyping() {
+        learnAcceptedVietnameseCorrection()
         autoCorrectionUndo=nil
         studioEdit = nil
         if isRequestRunning { cancelAIRequest() }
