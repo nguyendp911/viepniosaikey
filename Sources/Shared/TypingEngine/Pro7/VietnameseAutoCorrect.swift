@@ -55,6 +55,197 @@ enum VietnameseAutoCorrect {
               !feedback.rejects(previous,parts[0]),!feedback.rejects(current,parts[1]) else{return nil}
         return preserveCase(parts[0],source:previous)+" "+preserveCase(parts[1],source:current)
     }
+    // Contextual spelling (not accent restoration). Only exact local phrases
+    // are eligible for automatic edits; a valid word alone is never enough.
+    static let contextualSpelling:[String:[String:String]] = {
+        let entries:[(String,String,String)] = [
+            ("không","giám","dám"),
+            ("chẳng","giám","dám"),
+            ("chưa","giám","dám"),
+            ("đâu","giám","dám"),
+            ("nào","giám","dám"),
+            ("khó","giám","dám"),
+            ("không","dámg","dám"),
+            ("chia","sẽ","sẻ"),
+            ("san","sẽ","sẻ"),
+            ("chăm","xóc","sóc"),
+            ("chăm","sót","sóc"),
+            ("cảm","súc","xúc"),
+            ("suy","ngỉ","nghĩ"),
+            ("suy","ngĩ","nghĩ"),
+            ("giữ","dìn","gìn"),
+            ("bổ","xung","sung"),
+            ("sắp","sếp","xếp"),
+            ("sắp","xép","xếp"),
+            ("sắp","xếpp","xếp"),
+            ("cố","gắn","gắng"),
+            ("cố","gắnng","gắng"),
+            ("cố","gắngg","gắng"),
+            ("cẩn","thẩn","thận"),
+            ("cẩn","thậnn","thận"),
+            ("chúc","mừn","mừng"),
+            ("vất","vã","vả"),
+            ("sơ","xuất","suất"),
+            ("sơ","xót","sót"),
+            ("thiếu","xót","sót"),
+            ("sai","xót","sót"),
+            ("xuất","xắc","sắc"),
+            ("xuất","sắt","sắc"),
+            ("đề","suất","xuất"),
+            ("đột","suất","xuất"),
+            ("năng","xuất","suất"),
+            ("năng","xuấtt","suất"),
+            ("xác","xuất","suất"),
+            ("xác","xuấtt","suất"),
+            ("lãi","xuất","suất"),
+            ("lãi","xuấtt","suất"),
+            ("sơ","suấtt","suất"),
+            ("chính","tã","tả"),
+            ("chính","tạ","tả"),
+            ("chính","tảa","tả"),
+            ("trân","trộng","trọng"),
+            ("chân","thàng","thành"),
+            ("thành","côngg","công"),
+            ("kỉ","niệmm","niệm"),
+            ("kỷ","niệmm","niệm"),
+            ("kĩ","năngg","năng"),
+            ("kỹ","năngg","năng"),
+            ("sức","khoẽ","khỏe"),
+            ("mạnh","khoẽ","khỏe"),
+            ("mạnh","khoẻe","khỏe"),
+            ("hạnh","phúcc","phúc"),
+            ("chân","thậc","thật"),
+            ("thành","thậc","thật"),
+            ("thật","lòmg","lòng"),
+            ("thật","lònh","lòng"),
+            ("nhiệm","vụu","vụ"),
+            ("khuyến","khíchh","khích"),
+            ("khuyến","khít","khích"),
+            ("quan","tâmm","tâm"),
+            ("tôn","trộng","trọng"),
+            ("tin","tưởg","tưởng"),
+            ("tin","tưỡng","tưởng"),
+            ("tưởng","tượg","tượng"),
+            ("hi","vộng","vọng"),
+            ("hy","vộng","vọng"),
+            ("gặp","lạii","lại"),
+            ("giải","quyếc","quyết"),
+            ("giải","quyếtt","quyết"),
+            ("quyết","địh","định"),
+            ("quyết","địng","định"),
+            ("điều","kiệng","kiện"),
+            ("điều","kiệnn","kiện"),
+            ("đặc","biệc","biệt"),
+            ("đặc","biệtt","biệt"),
+            ("phân","biệc","biệt"),
+            ("phân","tícht","tích"),
+            ("phân","tíchh","tích"),
+            ("thực","hiệng","hiện"),
+            ("thực","hiệnn","hiện"),
+            ("hướng","dẩn","dẫn"),
+            ("chỉ","dẩn","dẫn"),
+            ("chỉ","dẫnn","dẫn"),
+            ("giới","thiệuu","thiệu"),
+            ("giải","thít","thích"),
+            ("giải","thíchh","thích"),
+            ("bảo","vệe","vệ"),
+            ("bảo","quảnn","quản"),
+            ("bảo","đãm","đảm"),
+            ("đảm","bão","bảo"),
+            ("đảm","bảoo","bảo"),
+            ("bảo","hiễm","hiểm"),
+            ("nguy","hiễm","hiểm"),
+            ("an","toàng","toàn"),
+            ("an","toànn","toàn"),
+            ("cộng","đồmg","đồng"),
+            ("cộng","đồg","đồng"),
+            ("cộng","đồngg","đồng"),
+            ("lập","trìng","trình"),
+            ("lập","trìh","trình"),
+            ("chương","trìng","trình"),
+            ("chương","trìh","trình"),
+            ("ứng","dụg","dụng"),
+            ("ứng","dụngg","dụng"),
+            ("sử","dụngg","dụng")
+        ]
+        var result:[String:[String:String]]=[:]
+        for (prefix,source,target) in entries { result[source,default:[:]][prefix]=target }
+        return result
+    }()
+    static let contextualPairs:[String:String] = [
+        "sử lý":"xử lý",
+        "xữ lý":"xử lý",
+        "xử dụng":"sử dụng",
+        "sữ dụng":"sử dụng",
+        "trân thành":"chân thành",
+        "chân trọng":"trân trọng",
+        "nổ lực":"nỗ lực",
+        "nổ lức":"nỗ lực",
+        "xắp xếp":"sắp xếp",
+        "xắp đặt":"sắp đặt",
+        "dữ gìn":"giữ gìn",
+        "dữ dìn":"giữ gìn",
+        "dành giật":"giành giật",
+        "giành dụm":"dành dụm",
+        "sẳn sàng":"sẵn sàng",
+        "sẳn lòng":"sẵn lòng",
+        "sẳn có":"sẵn có",
+        "sữ chữa":"sửa chữa",
+        "xữa chữa":"sửa chữa",
+        "chuyễn đổi":"chuyển đổi",
+        "chuyễn giao":"chuyển giao",
+        "kễ chuyện":"kể chuyện",
+        "kễ lại":"kể lại",
+        "sót xa":"xót xa",
+        "sót thương":"xót thương",
+        "dấu diếm":"giấu giếm",
+        "giấu diếm":"giấu giếm",
+        "dấu giếm":"giấu giếm",
+        "hổ trợ":"hỗ trợ",
+        "hổn hợp":"hỗn hợp",
+        "hổn loạn":"hỗn loạn",
+        "chẵng hạn":"chẳng hạn",
+        "chẵng lẽ":"chẳng lẽ",
+        "dể dàng":"dễ dàng",
+        "dể chịu":"dễ chịu",
+        "dể hiểu":"dễ hiểu",
+        "dể thương":"dễ thương",
+        "rỏ ràng":"rõ ràng",
+        "rỏ nghĩa":"rõ nghĩa",
+        "thỏa mản":"thỏa mãn",
+        "mản nguyện":"mãn nguyện",
+        "thỏa thuậng":"thỏa thuận",
+        "bãn thân":"bản thân",
+        "lảnh đạo":"lãnh đạo",
+        "lảnh thổ":"lãnh thổ",
+        "sỉ diện":"sĩ diện",
+        "sỉ quan":"sĩ quan",
+        "bác sỉ":"bác sĩ",
+        "nhạc sỉ":"nhạc sĩ",
+        "dã từ":"giã từ"
+    ]
+    // "Không giám" normally means "không dám", but "không giám sát"
+    // is legitimate. Existing right context wins, and the next typed word
+    // can restore a speculative correction without touching unrelated text.
+    static let giamContinuations:Set<String> = ["sát","định","hộ","thị","khảo","đốc","quản","chế"]
+    static func continuationRecovery(original:String,corrected:String,current:String,settings:VietnameseAutoCorrectSettings,protected:Set<String>=[],feedback:TypingProFeedback=TypingProFeedback())->String? {
+        guard ["careful","advanced"].contains(settings.mode),
+              original.lowercased()=="giám",corrected.lowercased()=="dám",
+              giamContinuations.contains(current.lowercased()),
+              !protected.contains(corrected.lowercased()),!protected.contains(current.lowercased()),
+              !feedback.rejects(corrected,original) else{return nil}
+        return original+" "+current
+    }
+    static func contextualPairRecovery(previous:String,current:String,settings:VietnameseAutoCorrectSettings,protected:Set<String>=[],feedback:TypingProFeedback=TypingProFeedback())->String? {
+        guard ["careful","advanced"].contains(settings.mode),previous.allSatisfy(\.isLetter),current.allSatisfy(\.isLetter),
+              previous.count<=24,current.count<=24,previous != previous.uppercased(),current != current.uppercased(),
+              current.first?.isUppercase != true,
+              !protected.contains(previous.lowercased()),!protected.contains(current.lowercased()),
+              let target=contextualPairs[previous.lowercased()+" "+current.lowercased()] else{return nil}
+        let parts=target.split(separator:" ").map(String.init)
+        guard parts.count==2,!feedback.rejects(previous,parts[0]),!feedback.rejects(current,parts[1]) else{return nil}
+        return preserveCase(parts[0],source:previous)+" "+preserveCase(parts[1],source:current)
+    }
     static let fixed:[String:String]=["giử":"giữ","sữ":"sửa","xắp":"sắp","chuyễn":"chuyển","nhiểu":"nhiều","ngĩ":"nghĩ","iêu":"yêu","buồngg":"buồn"]
     static let phrases=TypingProText.examples+[
         "em ăn gì chưa nè","em ăn cơm chưa","em ăn gì chưa","em ăn","anh ăn cơm chưa","em chưa ăn cơm",
@@ -101,7 +292,7 @@ enum VietnameseAutoCorrect {
         if source.first?.isUppercase==true{return target.prefix(1).uppercased()+target.dropFirst()}
         return target
     }
-    static func choices(word:String,context prior:[String],settings:VietnameseAutoCorrectSettings,explicitVietnamese:Bool,english:Set<String>,known:Set<String>,protected:Set<String>=[],feedback:TypingProFeedback=TypingProFeedback(),learned:PersonalPhraseModel?=nil,includeTypos:Bool=false,accentBuckets:[String:[String]]=[:])->[Choice] {
+    static func choices(word:String,context prior:[String],settings:VietnameseAutoCorrectSettings,explicitVietnamese:Bool,english:Set<String>,known:Set<String>,protected:Set<String>=[],feedback:TypingProFeedback=TypingProFeedback(),learned:PersonalPhraseModel?=nil,includeTypos:Bool=false,accentBuckets:[String:[String]]=[:],following:[String]=[])->[Choice] {
         guard settings.mode != "off",(2...24).contains(word.count),word.allSatisfy(\.isLetter),
               word != word.uppercased() || word.count<2 else{return []}
         let w=word.lowercased(), ascii=w.allSatisfy(\.isASCII)
@@ -109,6 +300,11 @@ enum VietnameseAutoCorrect {
         let preceding=Array(prior.suffix(4)).map{$0.lowercased()}
         let viContext=explicitVietnamese || preceding.contains{!$0.allSatisfy(\.isASCII) || ["anh","em","minh","toi","ban","hom","ngay","xin"].contains($0)}
         var ranked:[String:Int]=[:]
+        if let prefix=preceding.last,word.first?.isUppercase != true,
+           let target=contextualSpelling[w]?[prefix],
+           !(w=="giám" && following.first.map({giamContinuations.contains($0.lowercased())})==true) {
+            ranked[target]=130
+        }
         let matched=(rules[w] ?? []).filter{rule in
             guard preceding.count>=rule.prefix.count else{return false}
             let actual=Array(preceding.suffix(rule.prefix.count))

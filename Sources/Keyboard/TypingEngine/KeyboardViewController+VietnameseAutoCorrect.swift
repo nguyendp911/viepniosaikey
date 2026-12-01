@@ -5,6 +5,7 @@ struct AutoPreviousWord {
     let prefix:String
     let word:String
     let after:String
+    var originalBeforeCorrection:String?=nil
 }
 struct AutoCorrectionUndo {
     let document:UUID
@@ -18,12 +19,17 @@ struct AutoCorrectionUndo {
 extension KeyboardViewController {
     func resetAutoWord(){autoWordDocument=nil;autoWordPrefix=nil;autoWordExpected=nil;autoWordAfter=nil}
     var canVietnameseCorrect:Bool {
-        vietnameseAutoCorrect.mode != "off" && offlineConfig.layout.latin &&
+        vietnameseAutoCorrect.mode != "off" && offlineConfig.layout.latin && !KeyboardSettings.privateTypingMode &&
         (!useSmartBilingual || (bilingualPreference != .english && pro6Language != .english)) && !proPrivate
     }
     func beginAutoWord(_ key:String) {
-        guard canVietnameseCorrect,key.count==1,key.first?.isLetter==true else{resetAutoWord();return}
+        guard canVietnameseCorrect,key.count==1 else{resetAutoWord();return}
         let proxy=textDocumentProxy
+        // VNI modifier digits continue an already verified owned syllable.
+        if typingMode=="vni",key.first?.isNumber==true,
+           autoWordDocument==proxy.documentIdentifier,autoWordExpected==proxy.documentContextBeforeInput,
+           autoWordAfter==(proxy.documentContextAfterInput ?? ""), (proxy.selectedText?.isEmpty ?? true) {return}
+        guard key.first?.isLetter==true else{resetAutoWord();return}
         let before=proxy.documentContextBeforeInput ?? "",after=proxy.documentContextAfterInput ?? ""
         guard (proxy.selectedText?.isEmpty ?? true),after.first?.isLetter != true,after.first?.isNumber != true else{resetAutoWord();return}
         if autoWordDocument==proxy.documentIdentifier,autoWordExpected==before,autoWordAfter==after{return}
@@ -63,7 +69,11 @@ extension KeyboardViewController {
         // is one of our explicit patterns.
         if let owned=previousOwned,owned.document==textDocumentProxy.documentIdentifier,
            owned.after==autoWordAfter,previous.hasSuffix(owned.prefix+owned.word+" "),
-           let recovered=VietnameseAutoCorrect.pairRecovery(previous:owned.word,current:word,settings:vietnameseAutoCorrect,protected:protected,feedback:feedback),
+           let recovered=(
+                owned.originalBeforeCorrection.flatMap { VietnameseAutoCorrect.continuationRecovery(original:$0,corrected:owned.word,current:word,settings:vietnameseAutoCorrect,protected:protected,feedback:feedback) }
+                ?? VietnameseAutoCorrect.contextualPairRecovery(previous:owned.word,current:word,settings:vietnameseAutoCorrect,protected:protected,feedback:feedback)
+                ?? VietnameseAutoCorrect.pairRecovery(previous:owned.word,current:word,settings:vietnameseAutoCorrect,protected:protected,feedback:feedback)
+           ),
            let edit=FastTyping.edit(from:owned.word+" "+word,to:recovered) {
             for _ in 0..<edit.deleteCount{textDocumentProxy.deleteBackward()}
             if !edit.insertion.isEmpty{textDocumentProxy.insertText(edit.insertion)}
@@ -80,9 +90,10 @@ extension KeyboardViewController {
             return AutoCorrectionUndo(document:owned.document,prefix:owned.prefix,original:owned.word+" "+word,corrected:recovered,after:owned.after)
         }
         let learned=learnWordsEnabled && !proPrivate && phraseRevision==PersonalPhraseStore.revision ? phraseModel : nil
+        let following=(autoWordAfter ?? "").split(whereSeparator:{ $0.isWhitespace }).prefix(1).map(String.init)
         let choices=VietnameseAutoCorrect.choices(word:word,context:VietnameseAutoCorrect.context(previous),settings:vietnameseAutoCorrect,
               explicitVietnamese:useSmartBilingual && bilingualPreference == .vietnamese,english:SmartTyping.englishSet,known:SmartTyping.vietnameseSet,
-              protected:protected,feedback:feedback,learned:learned,accentBuckets:SmartTyping.accentBuckets)
+              protected:protected,feedback:feedback,learned:learned,accentBuckets:SmartTyping.accentBuckets,following:following)
         guard let choice=choices.first,choice.automatic else{
             if boundary==" " {autoPreviousWord=AutoPreviousWord(document:textDocumentProxy.documentIdentifier,prefix:prefix,word:word,after:autoWordAfter ?? "")}
             return nil
@@ -92,7 +103,7 @@ extension KeyboardViewController {
         for _ in 0..<edit.deleteCount{textDocumentProxy.deleteBackward()}
         if !edit.insertion.isEmpty{textDocumentProxy.insertText(edit.insertion)}
         recentWord=corrected
-        if boundary==" " {autoPreviousWord=AutoPreviousWord(document:textDocumentProxy.documentIdentifier,prefix:prefix,word:corrected,after:autoWordAfter ?? "")}
+        if boundary==" " {autoPreviousWord=AutoPreviousWord(document:textDocumentProxy.documentIdentifier,prefix:prefix,word:corrected,after:autoWordAfter ?? "",originalBeforeCorrection:word)}
         return AutoCorrectionUndo(document:textDocumentProxy.documentIdentifier,prefix:prefix,original:word,corrected:corrected,after:autoWordAfter ?? "")
     }
     func finishVietnameseCorrection(_ edit:AutoCorrectionUndo?,boundary:String) {

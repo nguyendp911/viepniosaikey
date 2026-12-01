@@ -65,6 +65,42 @@ import CryptoKit
         precondition(correction("nghỉ","anh đang suy ")=="nghĩ")
         precondition(correction("cơn","em ăn ")=="cơm")
         precondition(correction("giử","")=="giữ")
+        // Test every curated contextual correction through the actual ranking API.
+        for (source,contexts) in VietnameseAutoCorrect.contextualSpelling {
+            for (prefix,target) in contexts {
+                precondition(correction(source,prefix+" ")==target,"Context: "+prefix+" "+source)
+            }
+        }
+        for (source,target) in VietnameseAutoCorrect.contextualPairs {
+            let pair=source.split(separator:" ").map(String.init)
+            precondition(VietnameseAutoCorrect.contextualPairRecovery(previous:pair[0],current:pair[1],settings:config)==target,source)
+        }
+        precondition(correction("giám","không ")=="dám")
+        precondition(correction("giám","giám đốc ")==nil)
+        precondition(correction("giám","") == nil)
+        precondition(correction("giám","không. ")==nil)
+        precondition(correction("giám","Không ")=="dám")
+        precondition(correction("sẽ","anh ")==nil)
+        precondition(correction("xúc","cảm ")==nil)
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:config,explicitVietnamese:true,english:[],known:known,following:["sát"]).allSatisfy{!$0.automatic})
+        precondition(VietnameseAutoCorrect.continuationRecovery(original:"giám",corrected:"dám",current:"sát",settings:config)=="giám sát")
+        precondition(VietnameseAutoCorrect.continuationRecovery(original:"giám",corrected:"dám",current:"nói",settings:config)==nil)
+        precondition(VietnameseAutoCorrect.continuationRecovery(original:"dám",corrected:"dám",current:"sát",settings:config)==nil)
+        precondition(VietnameseAutoCorrect.contextualPairRecovery(previous:"Trân",current:"thành",settings:config)=="Chân thành")
+        precondition(VietnameseAutoCorrect.contextualPairRecovery(previous:"giám",current:"sát",settings:config)==nil)
+        precondition(VietnameseAutoCorrect.contextualPairRecovery(previous:"sử",current:"dụng",settings:config)==nil)
+        var rejected=TypingProFeedback();rejected.record(source:"giám",target:"dám",accept:false)
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:config,explicitVietnamese:true,english:[],known:known,feedback:rejected).allSatisfy{!$0.automatic})
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:config,explicitVietnamese:true,english:[],known:known,protected:["giám"]).isEmpty)
+        var suggestOnly=config;suggestOnly.mode="suggest"
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:suggestOnly,explicitVietnamese:true,english:[],known:known).first?.text=="dám")
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:suggestOnly,explicitVietnamese:true,english:[],known:known).allSatisfy{!$0.automatic})
+        precondition(VietnameseAutoCorrect.contextualPairRecovery(previous:"sử",current:"lý",settings:suggestOnly)==nil)
+        var noRestore=config;noRestore.restoreAccents=false
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:noRestore,explicitVietnamese:true,english:[],known:known).first?.automatic==true)
+        var disabled=config;disabled.mode="off"
+        precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:disabled,explicitVietnamese:true,english:[],known:known).isEmpty)
+        print("PASS contextual Vietnamese spelling and compound recovery")
         precondition(correction("an","I have ")==nil && correction("on","turn it ")==nil)
         precondition(correction("ban","")==nil)
         precondition(VietnameseAutoCorrect.pairRecovery(previous:"hom",current:"nay",settings:config)=="hôm nay")
