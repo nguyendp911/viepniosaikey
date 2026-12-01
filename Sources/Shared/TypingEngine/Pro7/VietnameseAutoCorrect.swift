@@ -499,6 +499,7 @@ enum VietnameseAutoCorrect {
         "tôi đã sẵng sàng":"tôi đã sẵn sàng",
         "hết sức cẩn thẩn":"hết sức cẩn thận"
     ]
+    static let modelVocabulary:Set<String> = Set((modelCorpus+phrases).flatMap { $0.split(separator:" ").map(String.init) })
     static let modelIndex:[String:[String:Int]] = {
         var result:[String:[String:Int]]=[:]
         for phrase in Set(modelCorpus+phrases) {
@@ -659,7 +660,9 @@ enum VietnameseAutoCorrect {
         if let prefix=preceding.last,word.first?.isUppercase != true,
            let target=contextualSpelling[w]?[prefix],
            !(w=="giám" && following.first.map({giamContinuations.contains($0.lowercased())})==true) {
-            ranked[target]=130
+            // An exact curated contextual correction outranks generic typos
+            // and learned priors; otherwise two valid accent styles can tie.
+            ranked[target]=160
         }
         let matched=(rules[w] ?? []).filter{rule in
             guard preceding.count>=rule.prefix.count else{return false}
@@ -713,7 +716,7 @@ enum VietnameseAutoCorrect {
         }
         // Avoid guessing from dictionary distance alone. A curated typo
         // may auto-correct; a novel typo needs a strong local n-gram match.
-        let protectedForm=word.first?.isUppercase==true || english.contains(w) || known.contains(w) ||
+        let protectedForm=word.first?.isUppercase==true || english.contains(w) || known.contains(w) || modelVocabulary.contains(w) ||
             EverydayLanguage.regionWords.values.contains(where:{$0.contains(w)}) || EverydayLanguage.abbreviations[w] != nil
         if !protectedForm && (viContext || !ascii) {
             if let target=contextualTypos[w] {ranked[target]=max(ranked[target] ?? 0,125)}
