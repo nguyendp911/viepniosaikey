@@ -90,7 +90,7 @@ extension KeyboardViewController {
             return AutoCorrectionUndo(document:owned.document,prefix:owned.prefix,original:owned.word+" "+word,corrected:recovered,after:owned.after)
         }
         let learned=learnWordsEnabled && !proPrivate && phraseRevision==PersonalPhraseStore.revision ? phraseModel : nil
-        let following=(autoWordAfter ?? "").split(whereSeparator:{ $0.isWhitespace }).prefix(1).map(String.init)
+        let following=(autoWordAfter ?? "").split(whereSeparator:{ $0.isWhitespace }).prefix(1).map { String($0.prefix(while:{ $0.isLetter })) }
         let choices=VietnameseAutoCorrect.choices(word:word,context:VietnameseAutoCorrect.context(previous),settings:vietnameseAutoCorrect,
               explicitVietnamese:useSmartBilingual && bilingualPreference == .vietnamese,english:SmartTyping.englishSet,known:SmartTyping.vietnameseSet,
               protected:protected,feedback:feedback,learned:learned,accentBuckets:SmartTyping.accentBuckets,following:following)

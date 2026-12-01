@@ -82,6 +82,8 @@ import CryptoKit
         precondition(correction("giám","Không ")=="dám")
         precondition(correction("sẽ","anh ")==nil)
         precondition(correction("xúc","cảm ")==nil)
+        precondition(correction("gắn","cố ")==nil) // "cố gắn" can mean trying to attach something.
+        precondition(VietnameseAutoCorrect.continuationRecovery(original:"giám",corrected:"dám",current:"quản",settings:config)==nil)
         precondition(VietnameseAutoCorrect.choices(word:"giám",context:["không"],settings:config,explicitVietnamese:true,english:[],known:known,following:["sát"]).allSatisfy{!$0.automatic})
         precondition(VietnameseAutoCorrect.continuationRecovery(original:"giám",corrected:"dám",current:"sát",settings:config)=="giám sát")
         precondition(VietnameseAutoCorrect.continuationRecovery(original:"giám",corrected:"dám",current:"nói",settings:config)==nil)

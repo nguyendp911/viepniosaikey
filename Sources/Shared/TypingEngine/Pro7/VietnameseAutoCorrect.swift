@@ -78,7 +78,6 @@ enum VietnameseAutoCorrect {
             ("sắp","sếp","xếp"),
             ("sắp","xép","xếp"),
             ("sắp","xếpp","xếp"),
-            ("cố","gắn","gắng"),
             ("cố","gắnng","gắng"),
             ("cố","gắngg","gắng"),
             ("cẩn","thẩn","thận"),
@@ -227,7 +226,7 @@ enum VietnameseAutoCorrect {
     // "Không giám" normally means "không dám", but "không giám sát"
     // is legitimate. Existing right context wins, and the next typed word
     // can restore a speculative correction without touching unrelated text.
-    static let giamContinuations:Set<String> = ["sát","định","hộ","thị","khảo","đốc","quản","chế"]
+    static let giamContinuations:Set<String> = ["sát","định","hộ"]
     static func continuationRecovery(original:String,corrected:String,current:String,settings:VietnameseAutoCorrectSettings,protected:Set<String>=[],feedback:TypingProFeedback=TypingProFeedback())->String? {
         guard ["careful","advanced"].contains(settings.mode),
               original.lowercased()=="giám",corrected.lowercased()=="dám",
