@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     func updateCandidates(_ override: [String]? = nil) {

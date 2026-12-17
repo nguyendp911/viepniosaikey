@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     func letterUnder(_ position: CGPoint) -> String? {

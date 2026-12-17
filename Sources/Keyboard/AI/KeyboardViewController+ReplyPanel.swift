@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     // Only explicit user actions can apply text; capture the host state before async work.
@@ -51,11 +50,8 @@ extension KeyboardViewController {
             suggestionContainer = nil
         }
         inlineRewriteSource = nil
-        inlinePreviewBefore = nil
-        inlinePreviewAfter = nil
-        inlinePreviewSelection = nil
         lastSuggestions = []
-        suggestionDocumentID = nil
+        suggestionSnapshot = nil
         suggestionPersonaID = ""
         toneButtons = []
         previewLabel.text = nil
@@ -77,10 +73,7 @@ extension KeyboardViewController {
     func show(_ items: [ReplySuggestion]) {
         clearSuggestions()
         lastSuggestions = Array(items.prefix(3))
-        suggestionDocumentID = textDocumentProxy.documentIdentifier
-        inlinePreviewBefore = textDocumentProxy.documentContextBeforeInput
-        inlinePreviewAfter = textDocumentProxy.documentContextAfterInput
-        inlinePreviewSelection = textDocumentProxy.selectedText
+        suggestionSnapshot = HostTextSnapshot(textDocumentProxy)
         suggestionPersonaID = PersonaStore.activeID
         guard !lastSuggestions.isEmpty else {
             showStatus("Không có gợi ý. Thử tin nhắn khác.")
@@ -217,11 +210,8 @@ extension KeyboardViewController {
     }
 
     func selectedReply() -> String? {
-        guard suggestionDocumentID == textDocumentProxy.documentIdentifier,
-              suggestionPersonaID == PersonaStore.activeID,
-              inlinePreviewBefore == textDocumentProxy.documentContextBeforeInput,
-              inlinePreviewAfter == textDocumentProxy.documentContextAfterInput,
-              inlinePreviewSelection == textDocumentProxy.selectedText else {
+        guard suggestionSnapshot == HostTextSnapshot(textDocumentProxy),
+              suggestionPersonaID == PersonaStore.activeID else {
             clearSuggestions()
             showStatus("Hội thoại đã thay đổi · Tạo gợi ý mới")
             return nil

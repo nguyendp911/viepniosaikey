@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     @objc func punctuationTapped(_ sender: UIButton) {

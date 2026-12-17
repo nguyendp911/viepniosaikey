@@ -2,7 +2,12 @@ name: iOS Build
 on:
   push:
     branches: [main]
+  # Run the same checks on every pull request so regressions are caught
+  # before they reach main. Signing only runs on workflow_dispatch.
+  pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 # Only build the newest main-branch revision. A rapid series of source fixes
 # must not leave the final IPA blocked behind obsolete build jobs.
 concurrency:
@@ -14,6 +19,17 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Check every verify script is run by this workflow
+        run: |
+          set -euo pipefail
+          missing=0
+          for script in Scripts/verify_*.swift; do
+            if ! grep -qF "$script" .github/workflows/ios.yml; then
+              echo "::error file=$script::$script is not compiled or run by .github/workflows/ios.yml"
+              missing=1
+            fi
+          done
+          exit "$missing"
       - name: Verify Vietnamese conversation context
         run: |
           set -euo pipefail
