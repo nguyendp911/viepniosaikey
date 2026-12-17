@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     /// The paste target is the visible keyboard controller itself.

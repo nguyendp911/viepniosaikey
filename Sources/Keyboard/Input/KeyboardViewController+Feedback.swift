@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     /// Key animations use a single Core Animation object on the existing

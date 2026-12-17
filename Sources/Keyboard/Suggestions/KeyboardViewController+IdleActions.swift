@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 
 extension KeyboardViewController {
     /// Refresh when the keyboard becomes visible or the user taps an emoji.

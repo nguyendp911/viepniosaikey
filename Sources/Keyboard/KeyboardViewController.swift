@@ -1,6 +1,5 @@
 import UIKit
 import AudioToolbox
-import Vision
 import AVFoundation
 
 /// ViePN keyboard: composing a suggested reply never writes the source message
@@ -14,11 +13,9 @@ final class KeyboardViewController: UIInputViewController {
     var isNumbers = false
     var isShiftLocked = false
     var lastSuggestions: [ReplySuggestion] = []
-    var suggestionDocumentID: UUID?
+    /// Host field state captured when suggestions were shown; see HostTextSnapshot.
+    var suggestionSnapshot: HostTextSnapshot?
     var inlineRewriteSource: String?
-    var inlinePreviewBefore: String?
-    var inlinePreviewAfter: String?
-    var inlinePreviewSelection: String?
     var suggestionPersonaID = ""
     var chosenIndex = 0
     var suggestionContainer: UIStackView?
