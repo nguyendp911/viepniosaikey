@@ -3,6 +3,10 @@ import AudioToolbox
 
 extension KeyboardViewController {
     @objc func punctuationTapped(_ sender: UIButton) {
+        if fieldPolicy.literal, let character = sender.title(for: .normal) {
+            insertLiteral(character)
+            return
+        }
         let snapshot = proSnapshot()
         defer { recordProEdit(snapshot) }
         beginTyping()
@@ -24,6 +28,12 @@ extension KeyboardViewController {
 
     @objc func letterTapped(_ sender: UIButton) {
         guard let title = sender.title(for: .normal) else { return }
+        // Email, URL, number and secret fields: no composition, correction,
+        // undo history, analytics or learning; the key goes in as typed.
+        if fieldPolicy.literal {
+            insertLiteral(isUppercase && !isNumbers ? title.uppercased() : title)
+            return
+        }
         let snapshot = proSnapshot()
         defer { recordProEdit(snapshot) }
         if offlineConfig.analytics && !proPrivate { proSessionTaps += 1 }
@@ -183,6 +193,10 @@ extension KeyboardViewController {
     }
 
     @objc func spaceTapped() {
+        if fieldPolicy.literal {
+            insertLiteral(" ")
+            return
+        }
         let snapshot = proSnapshot()
         let automatic=applyVietnameseCorrection(boundary:" ")
         commitPhraseWord(boundary:" ")
@@ -240,7 +254,8 @@ extension KeyboardViewController {
         knownWordBoundary = true
         recentWord = ""
         showNextWords()
-        if offlineConfig.layout.latin && autocapitalizeEnabled && !isShiftLocked {
+        if offlineConfig.layout.latin && autocapitalizeEnabled
+            && fieldPolicy.allowsAutoCapitalization && !isShiftLocked {
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             let trimmed = before.trimmingCharacters(in: .whitespacesAndNewlines)
             let nextUppercase = trimmed.isEmpty || [".", "!", "?"].contains(String(trimmed.suffix(1)))
@@ -251,6 +266,10 @@ extension KeyboardViewController {
         }
     }
     @objc func returnTapped() {
+        if fieldPolicy.literal {
+            insertLiteral("\n")
+            return
+        }
         let snapshot = proSnapshot()
         let automatic=applyVietnameseCorrection(boundary:"\n")
         commitPhraseWord(boundary:"\n")
@@ -263,7 +282,7 @@ extension KeyboardViewController {
         knownWordBoundary = true
         recentWord = ""
         updateCandidates()
-        if KeyboardSettings.autoCapitalize {
+        if KeyboardSettings.autoCapitalize && fieldPolicy.allowsAutoCapitalization {
             isUppercase = true
             updateKeys()
         }

@@ -82,9 +82,13 @@ extension KeyboardViewController {
     }
 
     func updateContextVisibility() {
-        let showWords = isComposingInteraction
+        // Email/URL quick keys take the slot; number and secret fields keep
+        // the idle strip but never show word suggestions.
+        let showFieldKeys = !fieldPolicy.quickKeys.isEmpty
+        let showWords = !showFieldKeys && fieldPolicy.allowsPredictions && isComposingInteraction
             && (useSuggestions || useSentenceSuggestions || isGlideSuggestionVisible)
-        idleScroll.isHidden = showWords
+        fieldKeysScroll.isHidden = !showFieldKeys
+        idleScroll.isHidden = showWords || showFieldKeys
         candidateScroll.isHidden = !showWords
         // Keep contextSlot permanently visible and fixed height.
         // Mode transitions must never cause row reflow.

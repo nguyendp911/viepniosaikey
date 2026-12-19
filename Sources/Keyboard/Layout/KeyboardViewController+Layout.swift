@@ -104,6 +104,7 @@ extension KeyboardViewController {
             idleBar.bottomAnchor.constraint(equalTo: idleScroll.contentLayoutGuide.bottomAnchor),
             idleBar.heightAnchor.constraint(equalTo: idleScroll.frameLayoutGuide.heightAnchor)
         ])
+        installFieldKeysBar()
         container.addArrangedSubview(contextSlot)
         refreshIdleActions()
         updateContextVisibility()

@@ -150,7 +150,7 @@ extension KeyboardViewController {
         // destroyed and recreated 1-3 Auto Layout-backed UIButtons on nearly
         // every keypress: [typed] -> [three predictions] -> [typed] -> ...
         // Repeated allocations and constraints eventually stuttered.
-        let shouldHide = !isComposingInteraction
+        let shouldHide = !fieldPolicy.allowsPredictions || !isComposingInteraction
             || (!useSuggestions && !useSentenceSuggestions && !isGlideSuggestionVisible)
         let needsExpand = pendingGlideWord != nil
             && fullGlideOptions.count > results.count

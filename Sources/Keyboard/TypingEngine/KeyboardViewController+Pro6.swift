@@ -34,7 +34,7 @@ extension KeyboardViewController {
               context.last==" ",context.dropLast().last?.isLetter==true else{return false}
         resetPhraseContext();textDocumentProxy.deleteBackward();textDocumentProxy.insertText(". ")
         knownWordBoundary=true;recentWord="";updateCandidates()
-        if autocapitalizeEnabled && !isShiftLocked {isUppercase=true;updateKeys()}
+        if autocapitalizeEnabled && fieldPolicy.allowsAutoCapitalization && !isShiftLocked {isUppercase=true;updateKeys()}
         return true
     }
     func contextualPro6Language()->BilingualComposer.Preference? {

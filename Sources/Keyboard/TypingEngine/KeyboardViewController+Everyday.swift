@@ -5,7 +5,7 @@ extension KeyboardViewController {
         view.window?.windowScene?.interfaceOrientation.isLandscape ?? (traitCollection.verticalSizeClass == .compact)
     }
     func recordEverydayTouch(_ point:CGPoint) {
-        guard everyday7.heatmap,!proPrivate,view.bounds.width>0,view.bounds.height>0 else{return}
+        guard everyday7.heatmap,!proPrivate,!fieldPolicy.literal,view.bounds.width>0,view.bounds.height>0 else{return}
         if everydayHeatmapRevision != EverydayTouchMap.revision {
             everydayHeatmap=EverydayTouchMap.current;everydayHeatmapRevision=EverydayTouchMap.revision
         }
