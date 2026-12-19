@@ -146,7 +146,7 @@ extension KeyboardViewController {
             view.addGestureRecognizer(pan)
             glideRecognizer = pan
         }
-        glideRecognizer?.isEnabled = useGlide && !isNumbers
+        glideRecognizer?.isEnabled = useGlide && !isNumbers && !fieldPolicy.literal
         if !useGlide || isNumbers { hideGlideTrail() }
     }
 

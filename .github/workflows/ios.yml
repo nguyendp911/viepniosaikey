@@ -51,6 +51,13 @@ jobs:
             Sources/Shared/TypingEngine/Vietnamese/VietnameseOrthography.swift \
             Sources/Shared/VietnameseTelex.swift Scripts/verify_telex.swift
           "$RUNNER_TEMP/verify-telex"
+      - name: Verify host input field policy
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 5 -o "$RUNNER_TEMP/verify-input-field" \
+            Sources/Shared/TypingEngine/InputField/InputFieldPolicy.swift \
+            Scripts/verify_input_field.swift
+          "$RUNNER_TEMP/verify-input-field"
       - name: Verify offline whole-sentence completions
         run: |
           set -euo pipefail

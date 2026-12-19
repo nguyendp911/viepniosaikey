@@ -195,6 +195,10 @@ final class KeyboardViewController: UIInputViewController {
     let contextSlot = UIView()
     let idleScroll = UIScrollView()
     let idleBar = UIStackView()
+    /// What the focused host field allows; see InputFieldPolicy.
+    var fieldPolicy = InputFieldPolicy.text
+    let fieldKeysScroll = UIScrollView()
+    let fieldKeysBar = UIStackView()
     var idleActions: [(title: String, insert: String, emoji: Bool)] = []
     var isComposingInteraction = false
     var candidateButtons: [UIButton] = []
@@ -319,6 +323,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        // Focus may have moved to another field (e.g. message -> email).
+        refreshInputFieldPolicy()
         learnPhraseAfterHostClear()
         if scheduledBaseTheme != KeyboardSettings.theme { refreshScheduledTheme() }
         // Do not reset composition here: iOS may call textDidChange for
@@ -376,6 +382,8 @@ final class KeyboardViewController: UIInputViewController {
         startProSession()
         updateProLayout()
         refreshScheduledTheme(force:true)
+        // After the theme is resolved, so field quick keys use its palette.
+        refreshInputFieldPolicy(force: true)
         themeScheduleTimer?.invalidate()
         themeScheduleTimer = Timer.scheduledTimer(withTimeInterval:60,repeats:true) { [weak self] _ in
             Task { @MainActor in self?.refreshScheduledTheme() }

@@ -23,7 +23,8 @@ extension KeyboardViewController {
     func resetAutoWord(){autoWordDocument=nil;autoWordPrefix=nil;autoWordExpected=nil;autoWordAfter=nil}
     var canVietnameseCorrect:Bool {
         vietnameseAutoCorrect.mode != "off" && offlineConfig.layout.latin && !KeyboardSettings.privateTypingMode &&
-        (!useSmartBilingual || (bilingualPreference != .english && pro6Language != .english)) && !proPrivate
+        (!useSmartBilingual || (bilingualPreference != .english && pro6Language != .english)) && !proPrivate &&
+        fieldPolicy.allowsAutoCorrection
     }
     func beginAutoWord(_ key:String) {
         guard canVietnameseCorrect,key.count==1 else{resetAutoWord();return}
